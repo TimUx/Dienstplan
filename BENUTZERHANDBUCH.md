@@ -53,7 +53,7 @@ Dienstplan ist ein intelligentes System zur **automatischen Planung und Verwaltu
 - Empfohlene Auflösung: mindestens 1024x768
 
 **Für Server-Betrieb:**
-- Python 3.9 oder höher ODER Windows Standalone Executable
+- Python 3.11 oder höher ODER Windows Standalone Executable
 - 2 GB RAM (Minimum), 4 GB empfohlen
 - 500 MB freier Speicherplatz
 
@@ -1660,7 +1660,7 @@ pip install -r requirements.txt --force-reinstall
 
 **Python-Version prüfen:**
 ```bash
-python --version  # Sollte 3.9 oder höher sein
+python --version  # Sollte 3.11 oder höher sein
 ```
 
 #### Problem: Web-UI zeigt keine Daten

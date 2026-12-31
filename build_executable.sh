@@ -20,7 +20,13 @@ fi
 # Check if Python is installed
 if ! command -v python3 &> /dev/null; then
     echo "ERROR: Python 3 is not installed"
-    echo "Please install Python 3.9 or higher"
+    echo "Please install Python 3.11 or higher"
+    exit 1
+fi
+
+# Check Python version is 3.11 or higher (required by requirements.txt)
+if ! python3 -c "import sys; sys.exit(0 if sys.version_info >= (3, 11) else 1)"; then
+    echo "ERROR: Python 3.11 or higher is required (found: $(python3 --version 2>&1))"
     exit 1
 fi
 

@@ -29,8 +29,9 @@ AppSupportURL={#MyAppURL}/issues
 AppUpdatesURL={#MyAppURL}/releases
 AppVerName={#MyAppName} {#MyAppVersion}
 
-; Install per user by default so no admin rights are required
-DefaultDirName={localappdata}\Programs\{#MyAppName}
+; {auto*} constants follow the chosen install mode: per user by default (no admin
+; rights required), shared locations when "all users" is selected in the dialog
+DefaultDirName={autopf}\{#MyAppName}
 ; Start-menu group
 DefaultGroupName={#MyAppName}
 ; Licence shown during install
@@ -73,8 +74,8 @@ Source: "..\dist\Dienstplan\*"; DestDir: "{app}"; Flags: ignoreversion recursesu
 [Icons]
 Name: "{group}\{#MyAppName}";         Filename: "{app}\{#MyAppExeName}"
 Name: "{group}\{cm:UninstallProgram,{#MyAppName}}"; Filename: "{uninstallexe}"
-; Per-user desktop only ({commondesktop} needs elevation and fails with PrivilegesRequired=lowest)
-Name: "{userdesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
+; User desktop for a per-user install, shared desktop for an all-users install
+Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
 
 [Run]
 ; Offer to launch the application directly after installation

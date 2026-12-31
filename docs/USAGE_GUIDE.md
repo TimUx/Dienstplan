@@ -7,7 +7,7 @@ Dieses Handbuch beschreibt die Nutzung des Dienstplan-Systems für die automatis
 ## Installation
 
 ### Voraussetzungen
-- Python 3.9 oder höher
+- Python 3.11 oder höher
 - pip (Python Package Manager)
 
 ### Schnellinstallation

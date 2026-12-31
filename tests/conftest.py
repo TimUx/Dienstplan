@@ -11,6 +11,8 @@ import gc
 import sys
 import time
 
+from pathlib import Path
+
 import pytest
 
 from datetime import date
@@ -22,6 +24,19 @@ from data_loader import generate_sample_data
 
 TEST_ADMIN_EMAIL = "admin@fritzwinter.de"
 TEST_ADMIN_PASSWORD = "Admin123!"
+
+TESTS_DIR = Path(__file__).parent
+DIRECTORY_MARKERS = ("unit", "api", "integration")
+
+
+# tryfirst: markers must exist before pytest applies the -m selection.
+@pytest.hookimpl(tryfirst=True)
+def pytest_collection_modifyitems(items):
+    """Mark every test with its category directory (unit, api, integration)."""
+    for item in items:
+        category = item.path.relative_to(TESTS_DIR).parts[0]
+        if category in DIRECTORY_MARKERS:
+            item.add_marker(category)
 
 
 @pytest.fixture

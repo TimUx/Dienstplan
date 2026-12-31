@@ -152,7 +152,7 @@ Um auf eine neue Version zu aktualisieren:
 Falls Sie den Build selbst ausführen möchten:
 
 **Voraussetzungen:**
-- Python 3.11+ installiert (empfohlen) oder mindestens Python 3.9
+- Python 3.11 oder höher installiert
 - Git installiert
 - Inno Setup 6 installiert (für den Installer-Build)
 

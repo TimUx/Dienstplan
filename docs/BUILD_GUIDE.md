@@ -4,7 +4,7 @@ This guide explains how to build the Dienstplan standalone executables from sour
 
 ## Prerequisites
 
-- **Python 3.11 or higher** recommended (minimum 3.9)
+- **Python 3.11 or higher**
 - **Git** (optional, for cloning the repository)
 - **Internet connection** (for downloading dependencies)
 

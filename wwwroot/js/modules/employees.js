@@ -6,20 +6,30 @@ import { store } from './store.js';
 // EMPLOYEE MANAGEMENT
 // ============================================================================
 
+/**
+ * Load all employees into the cache and refresh the management list.
+ * The shift dialogs call this too, possibly before the management partial
+ * (and with it the list element) has been loaded.
+ */
 export async function loadEmployees() {
     const content = document.getElementById('employees-content');
-    content.innerHTML = '<p class="loading">Lade Mitarbeiter...</p>';
+    if (content) content.innerHTML = '<p class="loading">Lade Mitarbeiter...</p>';
 
     try {
         const response = await fetch(`${API_BASE}/employees`);
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const employees = await response.json();
 
         cachedEmployees = employees;
         store.setState('cachedEmployees', cachedEmployees);
 
-        displayEmployees(employees);
+        if (content) displayEmployees(employees);
     } catch (error) {
-        content.innerHTML = `<p class="error">Fehler beim Laden: ${escapeHtml(error.message)}</p>`;
+        if (content) {
+            content.innerHTML = `<p class="error">Fehler beim Laden: ${escapeHtml(error.message)}</p>`;
+        } else {
+            showToast(`Mitarbeiter konnten nicht geladen werden: ${error.message}`, 'error');
+        }
     }
 }
 

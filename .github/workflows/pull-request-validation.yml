@@ -9,7 +9,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: pr-validation-${{ github.event.pull_request.number || github.ref_name }}
+  # Event name keeps PR numbers and equally named branches in separate groups.
+  group: pr-validation-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:

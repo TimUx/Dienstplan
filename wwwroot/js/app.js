@@ -11,6 +11,7 @@ import * as utils from './modules/utils.js';
 import { showToast } from './modules/utils.js';
 import * as planningReport from './modules/planning_report.js';
 import * as audit from './modules/audit.js';
+import { initActionDelegation } from './modules/event_delegation.js';
 
 // ============================================================================
 // VIEW NAVIGATION - LAZY LOADING
@@ -557,23 +558,7 @@ function buildActionMap() {
 }
 
 function initEventDelegation() {
-    const actionMap = buildActionMap();
-
-    document.addEventListener('click', (event) => {
-        const el = event.target.closest('[data-action]');
-        if (!el) return;
-
-        const action = el.dataset.action;
-        const handler = actionMap[action];
-
-        if (handler) {
-            event.preventDefault();
-            handler(el, event);
-            setTimeout(focusVisibleModal, 0);
-        } else {
-            console.warn(`No handler for action: ${action}`);
-        }
-    });
+    initActionDelegation(document, buildActionMap(), () => setTimeout(focusVisibleModal, 0));
 }
 
 function getVisibleModal() {

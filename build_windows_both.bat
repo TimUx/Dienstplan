@@ -12,15 +12,15 @@ REM Check if Python is installed
 python --version >nul 2>&1
 if errorlevel 1 (
     echo ERROR: Python is not installed or not in PATH
-    echo Please install Python 3.9 or higher from python.org
+    echo Please install Python 3.11 or higher from python.org
     pause
     exit /b 1
 )
 
-REM Check Python version is 3.9 or higher
-python -c "import sys; exit(0 if sys.version_info >= (3, 9) else 1)" >nul 2>&1
+REM Check Python version is 3.11 or higher
+python -c "import sys; exit(0 if sys.version_info >= (3, 11) else 1)" >nul 2>&1
 if errorlevel 1 (
-    echo ERROR: Python 3.9 or higher is required
+    echo ERROR: Python 3.11 or higher is required
     echo Current version:
     python --version
     pause

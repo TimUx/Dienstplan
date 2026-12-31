@@ -275,7 +275,7 @@ Client (Browser)
 ## 4. Technologie-Stack
 
 ### Backend
-- **Python**: 3.9+
+- **Python**: 3.11+
 - **OR-Tools**: Google Constraint Programming Solver
 - **FastAPI**: Web Framework
 - **CORSMiddleware**: Cross-Origin Resource Sharing

@@ -71,6 +71,10 @@ python3 -m pytest -k "dashboard" tests/ -v
 | `integration` | DB, constraints import, solver pipeline |
 | `e2e` | Multi-step user flows (may overlap with `api`) |
 
+`unit`, `api` and `integration` are assigned automatically from the directory
+(`tests/unit/`, `tests/api/`, `tests/integration/`, see `tests/conftest.py`), so e.g.
+`python3 -m pytest -m api` runs all API tests.
+
 ## Test data & auth
 
 - Ephemeral SQLite per test: `tests/conftest.py` → `test_db` fixture.

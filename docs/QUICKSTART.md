@@ -4,7 +4,7 @@ This guide will help you get the Dienstplan system up and running in minutes.
 
 ## Prerequisites
 
-- Python 3.9 or higher
+- Python 3.11 or higher
 - pip (Python package manager)
 
 ## Step 1: Install Dependencies

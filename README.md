@@ -233,7 +233,7 @@ Dienstplan/
 ```
 
 ### Technologie-Stack
-- **Backend**: Python 3.9+
+- **Backend**: Python 3.11+
 - **Solver**: Google OR-Tools CP-SAT
 - **Database**: SQLite (einfach austauschbar)
 - **Web Framework**: FastAPI mit Uvicorn (ASGI), SlowAPI (Rate Limiting), CORSMiddleware, GZipMiddleware
@@ -256,7 +256,7 @@ Drei Installationsmethoden stehen zur Verfügung. Die vollständige Installation
 | Methode | Voraussetzungen | Geeignet für |
 |---------|-----------------|--------------|
 | **1-Klick-Executable** | Keine | Endbenutzer, Windows/Linux |
-| **Native Python** | Python 3.9+ | Entwickler, alle Plattformen |
+| **Native Python** | Python 3.11+ | Entwickler, alle Plattformen |
 | **Docker Compose** | Docker | Server, Mehrbenutzerbetrieb |
 
 ### Schnellstart: Native Python

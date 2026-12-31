@@ -13,7 +13,7 @@ Fuer Installer-spezifische Uebergabe von Admin-User und Passwort siehe:
 
 | Methode | Voraussetzungen | Geeignet für |
 |---------|-----------------|--------------|
-| [Native Python](#1-native-python-installation) | Python 3.9+ | Entwickler, fortgeschrittene Benutzer |
+| [Native Python](#1-native-python-installation) | Python 3.11+ | Entwickler, fortgeschrittene Benutzer |
 | [1-Klick-Installation (Executable)](#2-1-klick-installation-standalone-executable) | Keine | Endbenutzer, Einzelplatz |
 | [Docker Compose](#3-docker-compose-container) | Docker | Server, Mehrbenutzer-Betrieb |
 
@@ -33,7 +33,7 @@ Die Python-Installation gibt Ihnen volle Kontrolle über Konfiguration und Deplo
 
 | Anforderung | Windows | Linux |
 |-------------|---------|-------|
-| Python | 3.9 oder höher (3.11 empfohlen) | 3.9 oder höher (3.11 empfohlen) |
+| Python | 3.11 oder höher | 3.11 oder höher |
 | pip | Mitgeliefert mit Python | Mitgeliefert mit Python |
 | Git | Optional | Optional |
 

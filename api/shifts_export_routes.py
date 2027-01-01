@@ -3,6 +3,7 @@
 import io
 import logging
 from datetime import date, datetime, timedelta
+from itertools import groupby
 from typing import Optional
 
 from fastapi import APIRouter, Request
@@ -219,6 +220,42 @@ def _get_absence_code(absence_type: int) -> str:
     return codes.get(absence_type, 'U')
 
 
+MONTH_NAMES = [
+    'Januar', 'Februar', 'März', 'April', 'Mai', 'Juni',
+    'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember',
+]
+
+
+def _split_dates_by_month(dates: list) -> list:
+    """Split consecutive ISO dates into one list per calendar month."""
+    return [list(month_dates) for _, month_dates in groupby(dates, key=lambda d: d[:7])]
+
+
+def _build_pdf_table_data(team_groups: list, dates: list, absences_by_employee: dict) -> list:
+    """Build the PDF table rows (header, team and employee rows) for the given dates."""
+    header_row = ['Team / Mitarbeiter']
+    for date_str in dates:
+        header_row.append(date.fromisoformat(date_str).strftime('%a\n%d.%m'))
+    table_data = [header_row]
+    
+    for team in team_groups:
+        table_data.append([team['teamName']] + [''] * len(dates))
+        
+        for emp_id, emp_data in team['employees'].items():
+            absences = absences_by_employee.get(emp_id, [])
+            emp_row = [f"  - {emp_data['name']}"]
+            for date_str in dates:
+                absence = _get_absence_for_date(absences, date_str)
+                if absence:
+                    emp_row.append(_get_absence_code(absence['Type']))
+                else:
+                    shifts = emp_data['shifts'].get(date_str, [])
+                    emp_row.append(' '.join(s['Code'] for s in shifts) or '-')
+            table_data.append(emp_row)
+    
+    return table_data
+
+
 @router.get('/api/shifts/export/pdf')
 
 def export_schedule_pdf(request: Request):
@@ -245,31 +282,24 @@ def export_schedule_pdf(request: Request):
         from reportlab.lib import colors as rl_colors
         from reportlab.lib.colors import HexColor
         from reportlab.lib.pagesizes import A4, A3, landscape
-        from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer
+        from reportlab.platypus import PageBreak, SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer
         from reportlab.lib.styles import getSampleStyleSheet
         from reportlab.lib.units import cm
         buffer = io.BytesIO()
         
-        # Determine appropriate page size based on view type and number of columns
-        num_columns = len(dates) + 1  # +1 for employee name column
+        # The year view gets one page per month; other views use a single table
+        pages = _split_dates_by_month(dates) if view_type == 'year' else [dates]
+        max_days = max(len(page_dates) for page_dates in pages)
         
-        # Calculate required table width
         employee_col_width = 5*cm
-        if view_type == 'year':
-            date_col_width = 0.8*cm  # Smaller for year view (365 days)
-        elif view_type == 'month' and len(dates) > 28:
-            date_col_width = 1.2*cm  # Compressed for month view
+        if view_type == 'week':
+            date_col_width = 1.8*cm
         else:
-            date_col_width = 1.8*cm  # Normal for week view
+            date_col_width = 1.2*cm  # Compressed for month tables
         
-        required_width = employee_col_width + (len(dates) * date_col_width)
-        
-        # Standard landscape A4 width for comparison
-        landscape_a4_width = landscape(A4)[0]
-        
-        # Determine page size - use A3 for large tables
-        if required_width > landscape_a4_width - 2*cm:
-            # Use landscape A3 for larger tables
+        # Use A3 when the table does not fit on A4
+        required_width = employee_col_width + max_days * date_col_width
+        if required_width > landscape(A4)[0] - 2*cm:
             pagesize = landscape(A3)
         else:
             pagesize = landscape(A4)
@@ -283,87 +313,15 @@ def export_schedule_pdf(request: Request):
             topMargin=1*cm,
             bottomMargin=1*cm
         )
+        # Shrink the date columns if needed so the table never exceeds the page
+        # (the page frame adds 6pt padding on each side)
+        usable_width = doc.width - 12 - employee_col_width
+        date_col_width = min(date_col_width, usable_width / max_days)
         elements = []
-        
-        # Title
         styles = getSampleStyleSheet()
-        if view_type == 'week':
-            # Get week number
-            first_date_obj = datetime.fromisoformat(dates[0])
-            week_num = first_date_obj.isocalendar()[1]
-            year = first_date_obj.year
-            title_text = f"Dienstplan - Woche: KW {week_num} {year}"
-        elif view_type == 'month':
-            month_name = start_date.strftime('%B %Y')
-            title_text = f"Dienstplan - Monat: {month_name}"
-        else:  # year
-            year = datetime.fromisoformat(dates[0]).year
-            title_text = f"Dienstplan - Jahr: {year}"
         
-        title = Paragraph(title_text, styles['Title'])
-        elements.append(title)
-        elements.append(Spacer(1, 0.3*cm))
-        
-        # Build table data matching UI structure
-        table_data = []
-        
-        # Header row
-        header_row = ['Team / Mitarbeiter']
-        for date_str in dates:
-            date_obj = datetime.fromisoformat(date_str)
-            if view_type == 'year':
-                # For year view, show only date number
-                header_row.append(date_obj.strftime('%d.%m'))
-            else:
-                # For week/month view, show day name and date
-                day_name = date_obj.strftime('%a')
-                day_num = date_obj.strftime('%d.%m')
-                header_row.append(f"{day_name}\n{day_num}")
-        table_data.append(header_row)
-        
-        # Data rows - grouped by team
-        for team in team_groups:
-            # Team header row
-            team_row = [team['teamName']] + [''] * len(dates)
-            table_data.append(team_row)
-            
-            # Employee rows
-            for emp_id, emp_data in team['employees'].items():
-                emp_row = [f"  - {emp_data['name']}"]
-                
-                for date_str in dates:
-                    # Check for absence first
-                    abs_list = absences_by_employee.get(emp_id, [])
-                    absence = _get_absence_for_date(abs_list, date_str)
-                    
-                    if absence:
-                        absence_code = _get_absence_code(absence['Type'])
-                        emp_row.append(absence_code)
-                    else:
-                        # Get shifts for this date
-                        shifts = emp_data['shifts'].get(date_str, [])
-                        if shifts:
-                            shift_codes = ' '.join([s['Code'] for s in shifts])
-                            emp_row.append(shift_codes)
-                        else:
-                            emp_row.append('-')
-                
-                table_data.append(emp_row)
-        
-        conn.close()
-        
-        # Create table with styling
-        # Use the dynamically calculated column widths
-        col_widths = [employee_col_width] + [date_col_width] * len(dates)
-        
-        table = Table(table_data, colWidths=col_widths)
-        
-        # Apply styling
         # Adjust font sizes based on view type
-        if view_type == 'year':
-            header_font_size = 6
-            data_font_size = 5
-        elif view_type == 'month':
+        if view_type in ('month', 'year'):
             header_font_size = 7
             data_font_size = 6
         else:  # week
@@ -409,8 +367,27 @@ def export_schedule_pdf(request: Request):
             )
             row_idx += 1 + len(team['employees'])
         
-        table.setStyle(TableStyle(style_commands))
-        elements.append(table)
+        for page_index, page_dates in enumerate(pages):
+            if page_index > 0:
+                elements.append(PageBreak())
+            
+            first_date = date.fromisoformat(page_dates[0])
+            if view_type == 'week':
+                title_text = f"Dienstplan - Woche: KW {first_date.isocalendar()[1]} {first_date.year}"
+            else:
+                title_text = f"Dienstplan - Monat: {MONTH_NAMES[first_date.month - 1]} {first_date.year}"
+            elements.append(Paragraph(title_text, styles['Title']))
+            elements.append(Spacer(1, 0.3*cm))
+            
+            table = Table(
+                _build_pdf_table_data(team_groups, page_dates, absences_by_employee),
+                colWidths=[employee_col_width] + [date_col_width] * len(page_dates),
+                repeatRows=1,
+            )
+            table.setStyle(TableStyle(style_commands))
+            elements.append(table)
+        
+        conn.close()
         doc.build(elements)
         
         # Return PDF

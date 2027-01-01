@@ -6,6 +6,7 @@ from datetime import date
 
 import openpyxl
 import pytest
+from reportlab.platypus import Paragraph, SimpleDocTemplate, Table
 
 RANGES = [
     ("week", "2026-12-28", "2027-01-03"),
@@ -49,6 +50,44 @@ def test_pdf_export_returns_document(admin_client, planned_employee, view, start
     assert resp.headers["content-type"] == "application/pdf"
     assert resp.content.startswith(b"%PDF-")
     assert resp.content.rstrip().endswith(b"%%EOF")
+
+
+@pytest.fixture
+def pdf_layout(monkeypatch):
+    """Record the titles and tables that are laid out, plus the page count."""
+    layout = {"titles": [], "tables": []}
+    original_build = SimpleDocTemplate.build
+
+    def build(doc, flowables, *args, **kwargs):
+        layout["titles"] = [f.text for f in flowables if isinstance(f, Paragraph)]
+        layout["tables"] = [f for f in flowables if isinstance(f, Table)]
+        original_build(doc, flowables, *args, **kwargs)
+        layout["pages"] = doc.page
+        layout["page_width"] = doc.pagesize[0]
+
+    monkeypatch.setattr(SimpleDocTemplate, "build", build)
+    return layout
+
+
+@pytest.mark.parametrize("view, start, end", RANGES)
+def test_pdf_tables_fit_the_page(admin_client, pdf_layout, view, start, end):
+    assert _export(admin_client, "pdf", view, start, end).status_code == 200
+    for table in pdf_layout["tables"]:
+        assert sum(table._colWidths) <= pdf_layout["page_width"]
+
+
+def test_year_pdf_has_one_page_per_month(admin_client, planned_employee, pdf_layout):
+    assert _export(admin_client, "pdf", *RANGES[2]).status_code == 200
+    assert pdf_layout["pages"] == 12
+    assert pdf_layout["titles"][0] == "Dienstplan - Monat: Januar 2027"
+    assert pdf_layout["titles"][11] == "Dienstplan - Monat: Dezember 2027"
+
+    days = [len(table._cellvalues[0]) - 1 for table in pdf_layout["tables"]]
+    assert days == [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+    for table in pdf_layout["tables"]:
+        assert any(planned_employee in str(row[0]) for row in table._cellvalues)
+    january = next(r for r in pdf_layout["tables"][0]._cellvalues if planned_employee in str(r[0]))
+    assert january[1:4] == ["-", "F", "AU"]
 
 
 @pytest.mark.parametrize("view, start, end", RANGES)

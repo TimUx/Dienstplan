@@ -224,6 +224,12 @@ MONTH_NAMES = [
     'Januar', 'Februar', 'März', 'April', 'Mai', 'Juni',
     'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember',
 ]
+WEEKDAY_NAMES = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']
+
+
+def _format_day_header(day: date) -> str:
+    """Column header with German weekday and date, independent of the server locale."""
+    return f"{WEEKDAY_NAMES[day.weekday()]}\n{day.strftime('%d.%m')}"
 
 
 def _split_dates_by_month(dates: list) -> list:
@@ -235,7 +241,7 @@ def _build_pdf_table_data(team_groups: list, dates: list, absences_by_employee: 
     """Build the PDF table rows (header, team and employee rows) for the given dates."""
     header_row = ['Team / Mitarbeiter']
     for date_str in dates:
-        header_row.append(date.fromisoformat(date_str).strftime('%a\n%d.%m'))
+        header_row.append(_format_day_header(date.fromisoformat(date_str)))
     table_data = [header_row]
     
     for team in team_groups:
@@ -444,7 +450,7 @@ def export_schedule_excel(request: Request):
             year = first_date_obj.year
             ws.title = f"KW{week_num} {year}"
         elif view_type == 'month':
-            ws.title = start_date.strftime('%B %Y')
+            ws.title = f"{MONTH_NAMES[start_date.month - 1]} {start_date.year}"
         else:  # year
             year = datetime.fromisoformat(dates[0]).year
             ws.title = f"Jahr {year}"
@@ -456,9 +462,7 @@ def export_schedule_excel(request: Request):
             if view_type == 'year':
                 header_row.append(date_obj.strftime('%d.%m'))
             else:
-                day_name = date_obj.strftime('%a')
-                day_num = date_obj.strftime('%d.%m')
-                header_row.append(f"{day_name}\n{day_num}")
+                header_row.append(_format_day_header(date_obj))
         ws.append(header_row)
         
         # Style header row

@@ -102,3 +102,15 @@ def test_excel_export_contains_shift_and_absence(admin_client, planned_employee,
     row = next(r for r in sheet.iter_rows(values_only=True) if planned_employee in str(r[0]))
     assert row[(date.fromisoformat(SHIFT_DATE) - first).days + 1] == "F"
     assert row[(date.fromisoformat(ABSENCE_DATE) - first).days + 1] == "AU"
+
+
+def test_exports_use_german_day_and_month_names(admin_client, pdf_layout):
+    expected = ["Fr\n01.01", "Sa\n02.01", "So\n03.01", "Mo\n04.01", "Di\n05.01", "Mi\n06.01", "Do\n07.01"]
+
+    assert _export(admin_client, "pdf", *RANGES[1]).status_code == 200
+    assert pdf_layout["tables"][0]._cellvalues[0][1:8] == expected
+
+    resp = _export(admin_client, "excel", *RANGES[1])
+    sheet = openpyxl.load_workbook(io.BytesIO(resp.content)).active
+    assert sheet.title == "Januar 2027"
+    assert [cell.value for cell in sheet[1][1:8]] == expected
